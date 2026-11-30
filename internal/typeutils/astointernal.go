@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"slices"
 	"time"
 
 	"code.superseriousbusiness.org/gopkg/log"
@@ -268,11 +269,15 @@ func (c *Converter) ASStatusToStatus(ctx context.Context, statusable ap.Statusab
 	var status gtsmodel.Status
 	status.URI = uri
 
+	// ActivityStreamsType
+	status.ActivityStreamsType = statusable.GetTypeName()
+
 	// status.URL
 	//
 	// Web URL of this status (optional).
-	if url := ap.ExtractURLForURI(statusable, uriObj); url != nil {
-		status.URL = url.String()
+	statusURL := ap.ExtractURLForURI(statusable, uriObj)
+	if statusURL != nil {
+		status.URL = statusURL.String()
 	}
 
 	// status.Content
@@ -311,23 +316,43 @@ func (c *Converter) ASStatusToStatus(ctx context.Context, statusable ap.Statusab
 	// Deduplicate and set link attachments.
 	seenLinks := make(map[string]struct{})
 	for _, link := range append(inBodyLinks, attachedLinks...) { // nolint:gocritic
-		// For key, take link URL and make sure
-		// it has a trailing slash so we can
-		// deduplicate eg `https://example.org/`
-		// and `https://example.org` into the
-		// same link. They're technically not,
-		// but good enough for our purposes.
-		key := link.URL
-		if key[len(key)-1] != '/' {
-			key += "/"
-		}
-
+		key := link.Key()
 		_, seenLink := seenLinks[key]
 		if !seenLink {
 			// Mark link as seen
 			// and append to status.
 			seenLinks[key] = struct{}{}
 			status.Links = append(status.Links, link)
+		}
+	}
+
+	// If this is a Video with a URL and no media attachments,
+	// prepend a link to the video URL to the slice of links.
+	//
+	// The reason we prepend is so that this (in future) will be
+	// the first link that the OpenGraph preview card points to.
+	//
+	// This is useful for things like Peertube, which doesn't
+	// include a link to the video in the body or attachments.
+	if status.ActivityStreamsType == ap.ObjectVideo &&
+		statusURL != nil && len(status.Attachments) == 0 {
+
+		link := &gtsmodel.Link{
+			URL:       status.URL,
+			URLParsed: statusURL,
+			// This link was not in the
+			// body and we want it to be
+			// serialized via the API
+			// so set attached to true.
+			Attached: true,
+		}
+
+		// Only include link if it's not
+		// already in the body or attachments.
+		key := link.Key()
+		_, seenLink := seenLinks[key]
+		if !seenLink {
+			status.Links = slices.Insert(status.Links, 0, link)
 		}
 	}
 
@@ -504,9 +529,6 @@ func (c *Converter) ASStatusToStatus(ctx context.Context, statusable ap.Statusab
 	// status.Sensitive
 	sensitive := ap.ExtractSensitive(statusable)
 	status.Flags.SetSensitive(sensitive)
-
-	// ActivityStreamsType
-	status.ActivityStreamsType = statusable.GetTypeName()
 
 	return &status, nil
 }

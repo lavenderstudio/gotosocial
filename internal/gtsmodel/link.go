@@ -46,3 +46,19 @@ type Link struct {
 	// just used during parsing.
 	Attached bool `bun:"-"`
 }
+
+// Key returns a key for this link that allows
+// it to be deduplicated by collapsing same link
+// with and without trailing slash.
+//
+// Eg., we can deduplicate `https://example.org/`
+// and `https://example.org` into the same link.
+// They're technically not, but good enough for us.
+func (l Link) Key() string {
+	key := l.URL
+	if key[len(key)-1] != '/' {
+		key += "/"
+	}
+
+	return key
+}

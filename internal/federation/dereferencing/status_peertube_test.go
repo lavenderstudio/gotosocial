@@ -683,6 +683,8 @@ func (suite *StatusPeertubeTestSuite) TestPeertubeVideoDereference() {
 	suite.Equal("https://spectra.video/w/aCQ9f8rMn14CW8jBzCTiA9", status.URL)
 	suite.Equal("https://spectra.video/accounts/mberos", status.Account.URI)
 	suite.Equal("https://spectra.video/a/mberos/video-channels", status.Account.URL)
+	suite.Equal("https://spectra.video/w/aCQ9f8rMn14CW8jBzCTiA9", status.Links[0].URL)
+	suite.Equal(uint8(1), status.LinkIDs[0].Attached)
 }
 
 func TestStatusPeertubeTestSuite(t *testing.T) {
