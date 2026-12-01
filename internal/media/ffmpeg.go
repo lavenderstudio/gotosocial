@@ -388,22 +388,19 @@ func (res *result) GetFileType() (gtsmodel.FileType, string, string) {
 				"audio/x-ms-wma", "wma"
 		}
 	case "ogg":
-		if len(res.video) > 0 {
+		switch {
+		case len(res.video) > 0:
 			switch res.video[0].codec {
 			case "theora", "dirac": // daala, tarkin
 				return gtsmodel.FileTypeVideo,
 					"video/ogg", "ogv"
-			}
-		}
-		if len(res.audio) > 0 {
-			switch res.audio[0].codec {
-			case "opus", "libopus":
-				return gtsmodel.FileTypeAudio,
-					"audio/opus", "opus"
 			default:
-				return gtsmodel.FileTypeAudio,
-					"audio/ogg", "ogg"
+				return gtsmodel.FileTypeVideo,
+					"application/ogg", "ogg"
 			}
+		case len(res.audio) > 0:
+			return gtsmodel.FileTypeAudio,
+				"audio/ogg", "oga"
 		}
 	case "matroska,webm":
 		switch {

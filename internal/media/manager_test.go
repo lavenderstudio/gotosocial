@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -692,9 +693,12 @@ func (suite *ManagerTestSuite) TestOpusProcess() {
 		Duration: util.Ptr(float32(122.10006)),
 		Bitrate:  util.Ptr(uint64(116426)),
 	}, attachment.FileMeta.Original)
-	suite.Equal("audio/opus", attachment.File.ContentType)
+	suite.Equal("audio/ogg", attachment.File.ContentType)
 	suite.Equal(1776956, attachment.File.FileSize)
 	suite.Empty(attachment.Blurhash)
+	if !strings.HasSuffix(attachment.File.Path, ".oga") {
+		suite.FailNow("incorrect file type", "wanted .oga extension in path %s", attachment.File.Path)
+	}
 
 	// now make sure the attachment is in the database
 	dbAttachment, err := suite.db.GetAttachmentByID(ctx, attachment.ID)
@@ -702,7 +706,7 @@ func (suite *ManagerTestSuite) TestOpusProcess() {
 	suite.NotNil(dbAttachment)
 
 	// ensure the files contain the expected data.
-	equalFiles(suite.T(), suite.state.Storage, dbAttachment.File.Path, "./test/test-opus-processed.opus")
+	equalFiles(suite.T(), suite.state.Storage, dbAttachment.File.Path, "./test/test-opus-processed.oga")
 	suite.Zero(dbAttachment.Thumbnail.FileSize)
 }
 
