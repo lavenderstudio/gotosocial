@@ -696,8 +696,8 @@ func (suite *ManagerTestSuite) TestOpusProcess() {
 	suite.Equal("audio/ogg", attachment.File.ContentType)
 	suite.Equal(1776956, attachment.File.FileSize)
 	suite.Empty(attachment.Blurhash)
-	if !strings.HasSuffix(attachment.File.Path, ".oga") {
-		suite.FailNow("incorrect file type", "wanted .oga extension in path %s", attachment.File.Path)
+	if !strings.HasSuffix(attachment.File.Path, ".opus") {
+		suite.FailNow("incorrect file type", "wanted .opus extension in path %s", attachment.File.Path)
 	}
 
 	// now make sure the attachment is in the database

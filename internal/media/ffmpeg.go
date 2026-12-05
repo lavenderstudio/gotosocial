@@ -399,8 +399,28 @@ func (res *result) GetFileType() (gtsmodel.FileType, string, string) {
 					"application/ogg", "ogg"
 			}
 		case len(res.audio) > 0:
-			return gtsmodel.FileTypeAudio,
-				"audio/ogg", "oga"
+			// audio/ogg according to:
+			// https://wiki.xiph.org/index.php/MIME_Types_and_File_Extensions
+			switch res.audio[0].codec {
+			case "vorbis":
+
+				// vorbis in an ogg container
+				// uses the legacy .ogg extension.
+				return gtsmodel.FileTypeAudio,
+					"audio/ogg", "ogg"
+
+			case "opus":
+				// opus in an ogg container
+				// uses the .opus extension.
+				return gtsmodel.FileTypeAudio,
+					"audio/ogg", "opus"
+
+			default:
+				// all other audio codecs
+				// use the newer .oga extension
+				return gtsmodel.FileTypeAudio,
+					"audio/ogg", "oga"
+			}
 		}
 	case "matroska,webm":
 		switch {
