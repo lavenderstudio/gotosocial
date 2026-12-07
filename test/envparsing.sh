@@ -172,7 +172,6 @@ EXPECT=$(cat << "EOF"
     ],
     "instance-robots-allow-indexing": true,
     "instance-stats-mode": "baffle",
-    "instance-subscriptions-process-cron": "0 23 * * *",
     "landing-page-user": "admin",
     "letsencrypt-cert-dir": "/gotosocial/storage/certs",
     "letsencrypt-email-address": "",
@@ -184,7 +183,6 @@ EXPECT=$(cat << "EOF"
     "log-format": "json",
     "log-level": "info",
     "log-timestamp-format": "banana",
-    "media-cleanup-cron": "0 0 * * *",
     "media-description-max-chars": 5000,
     "media-description-min-chars": 69,
     "media-emoji-local-max-size": "420B",
@@ -192,7 +190,6 @@ EXPECT=$(cat << "EOF"
     "media-ffmpeg-pool-size": 8,
     "media-image-size-hint": "5.00MiB",
     "media-local-max-size": "420B",
-    "media-remote-cache-duration": "1 week",
     "media-remote-max-size": "420B",
     "media-thumb-max-pixels": 42069,
     "media-video-size-hint": "40.0MiB",
@@ -232,8 +229,6 @@ EXPECT=$(cat << "EOF"
     "smtp-port": 4269,
     "smtp-username": "sex-haver",
     "software-version": "",
-    "statuses-cleanup-cron": "0 1 * * 0",
-    "statuses-cleanup-remote-older-than": "0 sec",
     "statuses-max-chars": 69,
     "statuses-media-max-files": 1,
     "statuses-poll-max-options": 1,
@@ -327,7 +322,6 @@ GTS_MEDIA_DESCRIPTION_MAX_CHARS=5000 \
 GTS_MEDIA_IMAGE_SIZE_HINT='5MiB' \
 GTS_MEDIA_LOCAL_MAX_SIZE=420 \
 GTS_MEDIA_REMOTE_MAX_SIZE=420 \
-GTS_MEDIA_REMOTE_CACHE_DAYS=30 \
 GTS_MEDIA_EMOJI_LOCAL_MAX_SIZE=420 \
 GTS_MEDIA_EMOJI_REMOTE_MAX_SIZE=420 \
 GTS_MEDIA_FFMPEG_POOL_SIZE=8 \

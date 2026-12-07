@@ -193,9 +193,9 @@ type AdminActionResponse struct {
 //
 // swagger:parameters mediaCleanup
 type MediaCleanupRequest struct {
-	// Integer number of days, or duration string, of duration of remote media to keep.
-	// If value is not specified, the value of media-remote-cache-days in the server config will be used.
-	RemoteCacheDays DurationOrDays `form:"remote_cache_days" json:"remote_cache_days" xml:"remote_cache_days"`
+	// Duration for remote media cache.
+	// If value is not specified, the value of media_remote_cache_duration in the server dynamic config will be used.
+	MediaRemoteCacheDuration SimpleDuration `form:"media_remote_cache_duration" json:"media_remote_cache_duration" xml:"media_remote_cache_duration"`
 }
 
 // MediaPurgeRequest models admin media purge parameters
@@ -330,4 +330,51 @@ type AdminInstanceDeliveryError struct {
 	// Message for this delivery error.
 	// example: boobs
 	Error string `json:"error"`
+}
+
+// AdminDynamicConfig models dynamic configuration
+// of the instance for use in the admin config API.
+//
+// TODO: add more config parameters to this over time.
+//
+// swagger:model adminDynamicConfig
+type AdminDynamicConfig struct {
+	// Default every night at 11pm.
+	//
+	// swagger:parameters
+	// in: formData
+	InstanceSubscriptionsProcessCron *string `json:"instance_subscriptions_process_cron" form:"instance_subscriptions_process_cron"`
+
+	// Default every night at midnight.
+	//
+	// swagger:parameters
+	// in: formData
+	MediaCleanupCron *string `json:"media_cleanup_cron" form:"media_cleanup_cron"`
+
+	// Duration defining how long to locally cache media from remote instances (`0 sec` keeps indefinitely).
+	//
+	// Default 1 day.
+	//
+	// swagger:parameters
+	// in: formData
+	MediaRemoteCacheDuration *SimpleDuration `json:"media_remote_cache_duration" form:"media_remote_cache_duration"`
+
+	// Default every Sunday at 1am.
+	//
+	// swagger:parameters
+	// in: formData
+	StatusesCleanupCron *string `json:"statuses_cleanup_cron" form:"statuses_cleanup_cron"`
+
+	// Duration defining status age beyond which to clean.
+	//
+	// Default 0 sec (disabled).
+	//
+	// swagger:parameters
+	// in: formData
+	StatusesCleanupRemoteOlderThan *SimpleDuration `json:"statuses_cleanup_remote_older_than" form:"statuses_cleanup_remote_older_than"`
+}
+
+// swagger:parameters adminDynamicConfigUpdate
+type AdminDynamicConfigUpdate struct {
+	AdminDynamicConfig
 }

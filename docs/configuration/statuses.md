@@ -1,5 +1,9 @@
 # Statuses
 
+Some statuses configuration can be modified in the `config.yaml` file or using CLI arguments or environment variables. Other configuration options can be found in the [server configuration](../admin/settings.md#server-configuration) panel.
+
+In future, more (if not all) of these settings will be moved from the `config.yaml` file to the server config panel, so that configuration can be done on the fly without requiring a server restart.
+
 ## Settings
 
 ```yaml
@@ -35,18 +39,6 @@ statuses-poll-option-max-chars: 50
 # Examples: [4, 6, 10]
 # Default: 6
 statuses-media-max-files: 6
-
-# Cron expression (see https://crontab.guru/ for help).
-# 
-# Examples: ["0 0 * * *", "30 0 * * *", "0 0 * * 0"]
-# Default: "0 1 * * 0" (at 01:00am, every Sunday)
-statuses-cleanup-cron: "0 1 * * 0"
-
-# Integer duration.
-# 
-# Examples: ["6 months", "1 year", "2 years"]
-# Default: "0s" (i.e. disabled)
-statuses-cleanup-remote-older-than: "0s"
 
 # Int. Maximum number of statuses a user can schedule at time.
 # Examples: [300]

@@ -887,6 +887,43 @@ definitions:
         type: object
         x-go-name: AdminActionResponse
         x-go-package: code.superseriousbusiness.org/gotosocial/internal/api/model
+    adminDynamicConfig:
+        description: 'TODO: add more config parameters to this over time.'
+        properties:
+            instance_subscriptions_process_cron:
+                description: Default every night at 11pm.
+                type: string
+                x-go-name: InstanceSubscriptionsProcessCron
+            media_cleanup_cron:
+                description: Default every night at midnight.
+                type: string
+                x-go-name: MediaCleanupCron
+            media_remote_cache_duration:
+                description: |-
+                    Duration defining how long to locally cache media from remote instances (`0 sec` keeps indefinitely).
+
+                    Default 1 day.
+                type: string
+                x-go-name: MediaRemoteCacheDuration
+                x-go-type: code.superseriousbusiness.org/gotosocial/internal/api/model.SimpleDuration
+            statuses_cleanup_cron:
+                description: Default every Sunday at 1am.
+                type: string
+                x-go-name: StatusesCleanupCron
+            statuses_cleanup_remote_older_than:
+                description: |-
+                    Duration defining status age beyond which to clean.
+
+                    Default 0 sec (disabled).
+                type: string
+                x-go-name: StatusesCleanupRemoteOlderThan
+                x-go-type: code.superseriousbusiness.org/gotosocial/internal/api/model.SimpleDuration
+        title: |-
+            AdminDynamicConfig models dynamic configuration
+            of the instance for use in the admin config API.
+        type: object
+        x-go-name: AdminDynamicConfig
+        x-go-package: code.superseriousbusiness.org/gotosocial/internal/api/model
     adminEmoji:
         properties:
             category:
@@ -4345,6 +4382,7 @@ info:
         admin: grants admin access to everything
         admin:read: grants admin read access to everything
         admin:read:accounts: grants admin read access to accounts
+        admin:read:config: grants admin read access to dynamic config
         admin:read:custom_emojis: grants admin read access to custom emojis
         admin:read:domain_allows: grants admin read access to domain allows
         admin:read:domain_blocks: grants admin read access to domain blocks
@@ -4353,7 +4391,8 @@ info:
         admin:read:relays: grants admin read access to relays
         admin:read:reports: grants admin read access to reports
         admin:write: grants admin write access to everything
-        admin:write:accounts: grants write read access to accounts
+        admin:write:accounts: grants admin write access to accounts
+        admin:write:config: grants admin write access to dynamic config
         admin:write:custom_emojis: grants admin write access to custom emojis
         admin:write:domain_allows: grants admin write access to domain allows
         admin:write:domain_blocks: grants admin write access to domain blocks
@@ -8687,6 +8726,98 @@ paths:
             summary: View all domain permission subscriptions of the given permission type, in priority order (highest to lowest).
             tags:
                 - admin
+    /api/v1/admin/dynamic_config:
+        get:
+            operationId: adminDynamicConfigGet
+            produces:
+                - application/json
+            responses:
+                "200":
+                    description: Admin dynamic config.
+                    schema:
+                        $ref: '#/definitions/adminDynamicConfig'
+                "401":
+                    description: unauthorized
+                    schema:
+                        $ref: '#/definitions/error'
+                "406":
+                    description: not acceptable
+                    schema:
+                        $ref: '#/definitions/error'
+                "500":
+                    description: internal server error
+                    schema:
+                        $ref: '#/definitions/error'
+            security:
+                - OAuth2 Bearer:
+                    - admin:read:config
+            summary: Show dynamic configuration for the instance.
+            tags:
+                - admin
+        patch:
+            consumes:
+                - application/json
+                - application/x-www-form-urlencoded
+            operationId: adminDynamicConfigUpdate
+            parameters:
+                - description: Default every night at 11pm.
+                  in: formData
+                  name: instance_subscriptions_process_cron
+                  type: string
+                  x-go-name: InstanceSubscriptionsProcessCron
+                - description: Default every night at midnight.
+                  in: formData
+                  name: media_cleanup_cron
+                  type: string
+                  x-go-name: MediaCleanupCron
+                - description: |-
+                    Duration defining how long to locally cache media from remote instances (`0 sec` keeps indefinitely).
+
+                    Default 1 day.
+                  in: formData
+                  name: media_remote_cache_duration
+                  type: string
+                  x-go-name: MediaRemoteCacheDuration
+                  x-go-type: code.superseriousbusiness.org/gotosocial/internal/api/model.SimpleDuration
+                - description: Default every Sunday at 1am.
+                  in: formData
+                  name: statuses_cleanup_cron
+                  type: string
+                  x-go-name: StatusesCleanupCron
+                - description: |-
+                    Duration defining status age beyond which to clean.
+
+                    Default 0 sec (disabled).
+                  in: formData
+                  name: statuses_cleanup_remote_older_than
+                  type: string
+                  x-go-name: StatusesCleanupRemoteOlderThan
+                  x-go-type: code.superseriousbusiness.org/gotosocial/internal/api/model.SimpleDuration
+            produces:
+                - application/json
+            responses:
+                "200":
+                    description: Admin dynamic config.
+                    schema:
+                        $ref: '#/definitions/adminDynamicConfig'
+                "401":
+                    description: unauthorized
+                    schema:
+                        $ref: '#/definitions/error'
+                "406":
+                    description: not acceptable
+                    schema:
+                        $ref: '#/definitions/error'
+                "500":
+                    description: internal server error
+                    schema:
+                        $ref: '#/definitions/error'
+            security:
+                - OAuth2 Bearer:
+                    - admin:write:config
+            summary: Update dynamic configuration for the instance.
+            tags:
+                - admin
     /api/v1/admin/email/test:
         post:
             consumes:
@@ -9484,18 +9615,18 @@ paths:
             operationId: mediaCleanup
             parameters:
                 - description: |-
-                    Integer number of days, or duration string, of duration of remote media to keep.
-                    If value is not specified, the value of media-remote-cache-days in the server config will be used.
+                    Duration for remote media cache.
+                    If value is not specified, the value of media_remote_cache_duration in the server dynamic config will be used.
                   in: query
-                  name: remote_cache_days
+                  name: media_remote_cache_duration
                   type: string
-                  x-go-name: RemoteCacheDays
-                  x-go-type: code.superseriousbusiness.org/gotosocial/internal/api/model.DurationOrDays
+                  x-go-name: MediaRemoteCacheDuration
+                  x-go-type: code.superseriousbusiness.org/gotosocial/internal/api/model.SimpleDuration
             produces:
                 - application/json
             responses:
-                "200":
-                    description: Echos the number of days requested. The cleanup is performed asynchronously after the request completes.
+                "202":
+                    description: Request accepted and will be processed. Check the logs for progress / errors.
                 "400":
                     description: bad request
                     schema:
@@ -9542,8 +9673,8 @@ paths:
             produces:
                 - application/json
             responses:
-                "200":
-                    description: Echos the domain requested. The purge is performed asynchronously after the request completes.
+                "202":
+                    description: Request accepted and will be processed. Check the logs for progress / errors.
                 "400":
                     description: bad request
                     schema:
@@ -19692,6 +19823,7 @@ securityDefinitions:
             admin: grants admin access to everything
             admin:read: grants admin read access to everything
             admin:read:accounts: grants admin read access to accounts
+            admin:read:config: grants admin read access to dynamic config
             admin:read:custom_emojis: grants admin read access to custom emojis
             admin:read:domain_allows: grants admin read access to domain allows
             admin:read:domain_blocks: grants admin read access to domain blocks
@@ -19700,7 +19832,8 @@ securityDefinitions:
             admin:read:relays: grants admin read access to relays
             admin:read:reports: grants admin read access to reports
             admin:write: grants admin write access to everything
-            admin:write:accounts: grants write read access to accounts
+            admin:write:accounts: grants admin write access to accounts
+            admin:write:config: grants admin write access to dynamic config
             admin:write:custom_emojis: grants admin write access to custom emojis
             admin:write:domain_allows: grants admin write access to domain allows
             admin:write:domain_blocks: grants admin write access to domain blocks
