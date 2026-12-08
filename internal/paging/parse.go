@@ -18,6 +18,7 @@
 package paging
 
 import (
+	"errors"
 	"strconv"
 
 	"code.superseriousbusiness.org/gopkg/httputil"
@@ -28,6 +29,7 @@ import (
 // The min, max and default parameters define the page size limit minimum, maximum and default
 // value, where a non-zero default will enforce paging for the endpoint on which this is called.
 // While conversely, a zero default limit will not enforce paging, returning a nil page value.
+// Note that offset paging is supported here, but only if provided with no ID fallback parameters.
 func ParseIDPage(c *httputil.Context, min, max, _default int) (*Page, gtserror.WithCode) {
 
 	// Extract request query parameters.
@@ -36,7 +38,14 @@ func ParseIDPage(c *httputil.Context, min, max, _default int) (*Page, gtserror.W
 	maxID, haveMax := getQuery(c, "max_id")
 
 	// Extract request limit parameter.
-	limit, errWithCode := ParseLimit(c, min, max, _default)
+	limit, errWithCode := ParseLimit(c,
+		min, max, _default)
+	if errWithCode != nil {
+		return nil, errWithCode
+	}
+
+	// Extract request offset parameter.
+	offset, errWithCode := ParseOffset(c)
 	if errWithCode != nil {
 		return nil, errWithCode
 	}
@@ -46,70 +55,143 @@ func ParseIDPage(c *httputil.Context, min, max, _default int) (*Page, gtserror.W
 		// A min_id was supplied, even if the value
 		// itself is empty. This indicates ASC order.
 		return &Page{
-			Min:   MinID(minID),
-			Max:   MaxID(maxID),
-			Limit: limit,
+			Min:    MinID(minID),
+			Max:    MaxID(maxID),
+			Offset: offset,
+			Limit:  limit,
 		}, nil
 
 	case haveMax || haveSince:
 		// A max_id or since_id was supplied, even if the
 		// value itself is empty. This indicates DESC order.
 		return &Page{
-			Min:   SinceID(sinceID),
-			Max:   MaxID(maxID),
-			Limit: limit,
+			Min:    SinceID(sinceID),
+			Max:    MaxID(maxID),
+			Offset: offset,
+			Limit:  limit,
 		}, nil
 
 	case limit == 0:
+		if offset > 0 {
+			const help = "paging requires a limit value"
+			return nil, gtserror.NewErrorBadRequest(errors.New(help), help)
+		}
+
 		// No ID paging params provided, and no default
 		// limit value which indicates paging not enforced.
 		return nil, nil
 
 	default:
-		// only limit.
 		return &Page{
-			Min:   SinceID(""),
-			Max:   MaxID(""),
-			Limit: limit,
+			Min:    SinceID(""),
+			Max:    MaxID(""),
+			Offset: offset,
+			Limit:  limit,
 		}, nil
 	}
 }
 
-// ParseShortcodeDomainPage parses an emoji shortcode domain Page from a request context, returning BadRequest
-// on error parsing. The min, max and default parameters define the page size limit minimum, maximum and default
-// value where a non-zero default will enforce paging for the endpoint on which this is called. While conversely,
-// a zero default limit will not enforce paging, returning a nil page value.
+// ParseShortcodeDomainPage parses an emoji shortcode domain Page from a request context, returning BadRequest on error parsing.
+// The min, max and default parameters define the page size limit minimum, maximum and default value where a non-zero default
+// will enforce paging for the endpoint on which this is called. While conversely, a zero default limit will not enforce paging,
+// returning a nil page value. Note that offset paging is supported here, but only if provided with no ID fallback parameters.
 func ParseShortcodeDomainPage(c *httputil.Context, min, max, _default int) (*Page, gtserror.WithCode) {
 
-	// Extract request query parameters.
-	minShortcode, haveMin := getQuery(c, "min_shortcode_domain")
-	maxShortcode, haveMax := getQuery(c, "max_shortcode_domain")
+	// Extract query parameters.
+	minShortcode, _ := getQuery(c,
+		"min_shortcode_domain")
+	maxShortcode, _ := getQuery(c,
+		"max_shortcode_domain")
 
 	// Extract request limit parameter.
-	limit, errWithCode := ParseLimit(c, min, max, _default)
+	limit, errWithCode := ParseLimit(c,
+		min, max, _default)
 	if errWithCode != nil {
 		return nil, errWithCode
 	}
 
-	if !haveMin &&
-		!haveMax &&
-		limit == 0 {
+	// Extract request offset parameter.
+	offset, errWithCode := ParseOffset(c)
+	if errWithCode != nil {
+		return nil, errWithCode
+	}
+
+	if limit == 0 {
 		// No ID paging params provided, and no default
 		// limit value which indicates paging not enforced.
 		return nil, nil
 	}
 
 	return &Page{
-		Min:   MinShortcodeDomain(minShortcode),
-		Max:   MaxShortcodeDomain(maxShortcode),
-		Limit: limit,
+		Min:    MinShortcodeDomain(minShortcode),
+		Max:    MaxShortcodeDomain(maxShortcode),
+		Offset: offset,
+		Limit:  limit,
 	}, nil
+}
+
+// ParseOffsetPage parses an offset Page from a request context, returning BadRequest on error.
+// The min, max and default parameters define the page size limit minimum, maximum and default
+// value, where a non-zero default will enforce paging for the endpoint on which this is called.
+// While conversely, a zero default limit will not enforce paging, returning a nil page value.
+// Note that offset paging is supported here, but only if provided with no ID fallback parameters.
+func ParseOffsetPage(c *httputil.Context, min, max, _default int) (*Page, gtserror.WithCode) {
+
+	// Extract request limit parameter.
+	limit, errWithCode := ParseLimit(c,
+		min, max, _default)
+	if errWithCode != nil {
+		return nil, errWithCode
+	}
+
+	// Extract request offset parameter.
+	offset, errWithCode := ParseOffset(c)
+	if errWithCode != nil {
+		return nil, errWithCode
+	}
+
+	if limit == 0 && offset > 0 {
+		const help = "paging requires a limit value"
+		return nil, gtserror.NewErrorBadRequest(errors.New(help), help)
+	}
+
+	// Return offset
+	// paging value.
+	return &Page{
+		Offset: offset,
+		Limit:  limit,
+	}, nil
+}
+
+// ParseOffset ...
+func ParseOffset(c *httputil.Context) (int, gtserror.WithCode) {
+
+	// Get offset query parameter.
+	str, ok := getQuery(c, "offset")
+	if !ok {
+		return 0, nil
+	}
+
+	// Attempt to parse offset.
+	o, err := strconv.Atoi(str)
+	if err != nil {
+		const help = "bad integer offset value"
+		return 0, gtserror.NewErrorBadRequest(err, help)
+	}
+
+	// Clamp
+	// to zero.
+	if o < 0 {
+		o = 0
+	}
+
+	return o, nil
 }
 
 // ParseLimit parses the limit query parameter from a request context, returning BadRequest on error parsing and _default if zero limit given.
 func ParseLimit(c *httputil.Context, min, max, _default int) (int, gtserror.WithCode) {
 
-	// Get limit query param.
+	// Get limit query parameter.
 	str, ok := getQuery(c, "limit")
 	if !ok {
 		return _default, nil

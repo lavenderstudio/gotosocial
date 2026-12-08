@@ -81,7 +81,7 @@ func (s *searchDB) SearchForAccounts(
 	)
 
 	// Set query parameters according to given page and scan.
-	ids, err := selectPageOfIDs(ctx, q, "accounts.id", page)
+	ids, err := selectPageByOffset(ctx, q, "accounts.id", page)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +229,7 @@ func (s *searchDB) SearchForStatuses(
 	)
 
 	// Set query parameters according to given page and scan.
-	ids, err := selectPageOfIDs(ctx, q, "statuses.id", page)
+	ids, err := selectPageByOffset(ctx, q, "statuses.id", page)
 	if err != nil {
 		return nil, err
 	}
@@ -261,7 +261,7 @@ func (s *searchDB) SearchForTags(
 	q = db.TagNameFts.Match1(q, nameQuery)
 
 	// Set query parameters according to page and scan.
-	ids, err := selectPageOfIDs(ctx, q, "tags.id", page)
+	ids, err := selectPageByOffset(ctx, q, "tags.id", page)
 	if err != nil {
 		return nil, err
 	}

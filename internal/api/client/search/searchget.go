@@ -233,25 +233,13 @@ func (m *Module) SearchGETHandler(c *httputil.Context) {
 		return
 	}
 
-	page, errWithCode := paging.ParseIDPage(c,
+	page, errWithCode := paging.ParseOffsetPage(c,
 		1,  // min
-		20, // max
-		10, // default
+		40, // max
+		20, // default
 	)
 	if errWithCode != nil {
 		apiutil.ErrorHandler(c, m.templates, errWithCode)
-		return
-	}
-
-	offset, errWithCode := apiutil.ParseOffset(c.Query(apiutil.OffsetKey), 0, 10, 0)
-	if errWithCode != nil {
-		apiutil.ErrorHandler(c, m.templates, errWithCode)
-		return
-	} else if offset > 0 {
-
-		// We don't support offset-based searching,
-		// so return empty if an offset is attempted.
-		httputil.JSON(c, http.StatusOK, search.EmptyResult)
 		return
 	}
 

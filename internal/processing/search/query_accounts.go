@@ -26,6 +26,7 @@ import (
 
 	"code.superseriousbusiness.org/gotosocial/internal/config"
 	"code.superseriousbusiness.org/gotosocial/internal/db"
+	"code.superseriousbusiness.org/gotosocial/internal/gtscontext"
 	"code.superseriousbusiness.org/gotosocial/internal/gtserror"
 	"code.superseriousbusiness.org/gotosocial/internal/gtsmodel"
 	"code.superseriousbusiness.org/gotosocial/internal/paging"
@@ -167,8 +168,9 @@ func (p *Processor) getAccountByURI(
 	err error,
 ) {
 	if resolve {
-		// Resolve was set, we can dereference by URI / URL.
-		account, _, err = p.federator.GetAccountByURI(ctx,
+		// Resolve set, we can dereference by URI / URL.
+		account, _, err = p.federator.GetAccountByURI(
+			gtscontext.SetFastFail(ctx),
 			requester,
 			uri,
 			true,

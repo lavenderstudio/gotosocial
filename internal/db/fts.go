@@ -136,10 +136,23 @@ func (fts Fts) Match1(q *bun.SelectQuery, query string) *bun.SelectQuery {
 		if query = trim(query); query != "" {
 			q = q.Join("JOIN ? ON ? = ?", fts.Name, fts.Table+".rowid", fts.Name+".rowid")
 			q = q.Where("? MATCH ?", fts.Name, joinSQLiteFts5Queries(fts5Query{Query: query}))
+			q = q.OrderBy("rank", bun.OrderAsc)
 		}
 	case dialect.PG:
-		if query = trim(query); query != "" {
-			q = q.Where(postgresFtsQuery(fts.Tokenizer), fts.Table, fts.Columns[0], query)
+		switch fts.Tokenizer {
+		case TokenizerTypeWord:
+			if query = trim(query); query != "" {
+				q = q.Where("to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))", fts.Table, fts.Columns[0], query)
+				q = q.OrderExpr("ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))) ASC",
+					fts.Table, fts.Columns[0], query)
+			}
+		case TokenizerTypeTrigram:
+			if query = trim(query); query != "" {
+				q = q.Where("lower(?.?) % lower(?)", fts.Table, fts.Columns[0], query)
+				q = q.OrderExpr("similarity(lower(?.?), lower(?)) ASC", fts.Table, fts.Columns[0], query)
+			}
+		default:
+			panic("unreachable")
 		}
 	default:
 		panic("unreachable")
@@ -151,6 +164,7 @@ func (fts Fts) Match1(q *bun.SelectQuery, query string) *bun.SelectQuery {
 //   - if `both` is set => `WHERE column1 =~ both OR column2 =~ both“
 //   - join individual query1 / query2 against column1 / column with AND:
 //     `WHERE column1 =~ query1 AND column2 =~ query2`
+//   - sets ORDER BY according to match scoring
 //
 // IMPORTANT NOTE: the passed query1 and query2 arguments must appear in the order the FTS
 // columns are defined, i.e. query1 will match against .Column[0] and query2 against .Column[1].
@@ -183,35 +197,83 @@ func (fts Fts) Match2(q *bun.SelectQuery, query1, query2, both string) *bun.Sele
 			// rowid with external content table.
 			q = q.Join("JOIN ? ON ? = ?", fts.Name,
 				fts.Table+".rowid", fts.Name+".rowid")
+
+			// Order by result FTS match ranking.
+			q = q.OrderBy("rank", bun.OrderAsc)
 		}
 	case dialect.PG:
-		if both = trim(both); both != "" {
-			q = q.Where(postgresFtsQuery(fts.Tokenizer)+" OR "+postgresFtsQuery(fts.Tokenizer),
-				fts.Table, fts.Columns[0], both, fts.Table, fts.Columns[1], both)
-		} else {
-			if query1 = trim(query1); query1 != "" {
-				q = q.Where(postgresFtsQuery(fts.Tokenizer), fts.Table, fts.Columns[0], query1)
+		switch fts.Tokenizer {
+		case TokenizerTypeWord:
+			if both = trim(both); both != "" {
+				q = q.Where(""+
+					"to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))"+
+					" OR "+
+					"to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))",
+					fts.Table, fts.Columns[0], both,
+					fts.Table, fts.Columns[1], both,
+				)
+				q = q.OrderExpr(""+
+					"COALESCE(ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))), 0) "+
+					"+ "+
+					"COALESCE(ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))), 0) "+
+					"ASC",
+					fts.Table, fts.Columns[0], both,
+					fts.Table, fts.Columns[1], both,
+				)
+			} else if query1, query2 = trim(query1), trim(query2); //
+			query1 != "" && query2 != "" {
+				q = q.Where(""+
+					"to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))"+
+					" AND "+
+					"to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))",
+					fts.Table, fts.Columns[0], query1,
+					fts.Table, fts.Columns[1], query2,
+				)
+				q = q.OrderExpr(""+
+					"ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))) "+
+					"+ "+
+					"ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))) "+
+					"ASC",
+					fts.Table, fts.Columns[0], query1,
+					fts.Table, fts.Columns[1], query2,
+				)
+			} else if query1 != "" {
+				q = q.Where("to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))", fts.Table, fts.Columns[0], query1)
+				q = q.OrderExpr("ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))) ASC",
+					fts.Table, fts.Columns[0], query1)
+			} else if query2 != "" {
+				q = q.Where("to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))", fts.Table, fts.Columns[1], query2)
+				q = q.OrderExpr("ts_rank(to_tsvector('simple', lower(?.?)), websearch_to_tsquery('simple', lower(?))) ASC",
+					fts.Table, fts.Columns[1], query2)
 			}
-			if query2 = trim(query2); query2 != "" {
-				q = q.Where(postgresFtsQuery(fts.Tokenizer), fts.Table, fts.Columns[1], query2)
+		case TokenizerTypeTrigram:
+			if both = trim(both); both != "" {
+				q = q.Where("lower(?.?) % lower(?) OR lower(?.?) % lower(?)",
+					fts.Table, fts.Columns[0], both,
+					fts.Table, fts.Columns[1], both)
+				q = q.OrderExpr("?, ? ASC")
+			} else if query1, query2 = trim(query1), trim(query2); //
+			query1 != "" && query2 != "" {
+				q = q.Where("lower(?.?) % lower(?) AND lower(?.?) % lower(?)",
+					fts.Table, fts.Columns[0], query1,
+					fts.Table, fts.Columns[1], query2)
+				q = q.OrderExpr("(similarity(lower(?.?), lower(?)) + similarity(lower(?.?), lower(?))) ASC",
+					fts.Table, fts.Columns[0], query1,
+					fts.Table, fts.Columns[1], query2)
+			} else if query1 != "" {
+				q = q.Where("lower(?.?) % lower(?)", fts.Table, fts.Columns[0], query1)
+				q = q.OrderExpr("similarity(lower(?.?), lower(?)) ASC", fts.Table, fts.Columns[0], query1)
+			} else if query2 != "" {
+				q = q.Where("lower(?.?) % lower(?)", fts.Table, fts.Columns[1], query2)
+				q = q.OrderExpr("similarity(lower(?.?), lower(?)) ASC", fts.Table, fts.Columns[1], query2)
 			}
+		default:
+			panic("unreachable")
 		}
 	default:
 		panic("unreachable")
 	}
 	return q
-}
-
-// postgresFtsQuery returns the query string to use for given tokenizer type.
-func postgresFtsQuery(tokenizer TokenizerType) string {
-	switch tokenizer {
-	case TokenizerTypeWord:
-		return "to_tsvector('simple', lower(?.?)) @@ websearch_to_tsquery('simple', lower(?))"
-	case TokenizerTypeTrigram:
-		return "lower(?.?) % lower(?)"
-	default:
-		panic("unreachable")
-	}
 }
 
 type fts5Query struct {

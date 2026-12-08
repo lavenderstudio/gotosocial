@@ -32,6 +32,11 @@ type Page struct {
 	// upper limit value.
 	Max Boundary
 
+	// Offset determines which page
+	// number to select, based on a
+	// page-size of limit.
+	Offset int
+
 	// Limit will limit the returned
 	// page of items to at most 'limit'.
 	Limit int
@@ -65,6 +70,14 @@ func (p *Page) GetLimit() int {
 		return 0
 	}
 	return p.Limit
+}
+
+// GetOffset is a small helper function to return offset (checking for nil page and unusable offset).
+func (p *Page) GetOffset() int {
+	if p == nil || p.Offset < 0 {
+		return 0
+	}
+	return p.Offset
 }
 
 // GetOrder is a small helper function to return page sort ordering (checking for nil page).
@@ -267,6 +280,72 @@ func (p *Page) Prev(lo, hi string) *Page {
 	return p2
 }
 
+// NextOffset creates a new instance for the next
+// returnable page, using incremented offset value.
+func (p *Page) NextOffset() *Page {
+	if p == nil {
+		// no paging.
+		return nil
+	}
+
+	if p.Offset < 0 {
+		// Invalid offset,
+		// serve first page.
+		p2 := new(Page)
+		p2.Limit = p.Limit
+		p2.Offset = 0
+		return p2
+	}
+
+	// Calculate next offset value.
+	offset := p.Offset + p.Limit
+	if offset < 0 {
+
+		// Another "limit" from offset
+		// is beyond max int, there are
+		// no more pages from here.
+		return nil
+	}
+
+	// Create page w/
+	// new offset and
+	// existing limit.
+	p2 := new(Page)
+	p2.Offset = offset
+	p2.Limit = p.Limit
+	return p2
+}
+
+// PrevOffset creates a new instance for the previous
+// returnable page, using decremented offset value.
+func (p *Page) PrevOffset() *Page {
+	if p == nil || p.Offset <= 0 {
+		// no paging OR
+		// no previous.
+		return nil
+	}
+
+	// Calculate prev offset value.
+	offset := p.Offset - p.Limit
+	if offset < 0 {
+
+		// Truncated final
+		// page at offset 0.
+		p2 := new(Page)
+		p2.Limit = p.Offset
+		p2.Offset = 0
+		return p2
+	}
+
+	// Create page w/
+	// new offset and
+	// existing limit.
+	p2 := new(Page)
+	p2.Offset = offset
+	p2.Limit = p.Limit
+	return p2
+}
+
 // ToLink performs ToLinkURL() and calls .String() on the resulting URL.
 func (p *Page) ToLink(proto, host, path string, queryParams url.Values) string {
 	u := p.ToLinkURL(proto, host, path, queryParams)
@@ -286,10 +365,10 @@ func (p *Page) ToLinkURL(proto, host, path string, queryParams url.Values) *url.
 
 	if queryParams == nil {
 		// Allocate new query parameters.
-		queryParams = make(url.Values, 2)
+		queryParams = make(url.Values, 3)
 	} else {
 		// Before edit clone existing params.
-		queryParams = cloneQuery(queryParams, 2)
+		queryParams = cloneQuery(queryParams, 3)
 	}
 
 	if p.Min.Value != "" {
@@ -305,6 +384,11 @@ func (p *Page) ToLinkURL(proto, host, path string, queryParams url.Values) *url.
 	if p.Limit > 0 {
 		// A page limit query parameter is available.
 		queryParams.Set("limit", strconv.Itoa(p.Limit))
+	}
+
+	if p.Offset > 0 {
+		// A page offset query parameter is available.
+		queryParams.Set("offset", strconv.Itoa(p.Offset))
 	}
 
 	// Build URL string.

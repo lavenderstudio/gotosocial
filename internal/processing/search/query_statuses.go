@@ -161,8 +161,9 @@ func (p *Processor) getStatusByURI(
 	err error,
 ) {
 	if resolve {
-		// Resolve was set, we can dereference by URI / URL.
-		status, _, err = p.federator.GetStatusByURI(ctx,
+		// Resolve set, dereference status URI / URL.
+		status, _, err = p.federator.GetStatusByURI(
+			gtscontext.SetFastFail(ctx),
 			requester,
 			url,
 		)

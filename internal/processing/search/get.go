@@ -20,10 +20,8 @@ package search
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 
-	"code.superseriousbusiness.org/gopkg/xslices"
 	apimodel "code.superseriousbusiness.org/gotosocial/internal/api/model"
 	"code.superseriousbusiness.org/gotosocial/internal/gtserror"
 	"code.superseriousbusiness.org/gotosocial/internal/gtsmodel"
@@ -185,19 +183,9 @@ func (p *Processor) Get(
 		Hashtags: apiTags,
 	}
 
-	// Allocate expect no. model IDs.
-	ids := make([]string, 0, total)
-
-	// Gather a list of all model IDs, in descending order, for next / prev page params.
-	ids = xslices.Gather(ids, accounts, func(a *gtsmodel.Account) string { return a.ID })
-	ids = xslices.Gather(ids, statuses, func(s *gtsmodel.Status) string { return s.ID })
-	ids = xslices.Gather(ids, tags, func(t *gtsmodel.Tag) string { return t.ID })
-	slices.Sort(ids)
-	slices.Reverse(ids)
-
-	// Generate next / previous page details.
-	next = page.Next(ids[0], ids[len(ids)-1])
-	prev = page.Prev(ids[0], ids[len(ids)-1])
+	// Get next / prev page.
+	next = page.NextOffset()
+	prev = page.PrevOffset()
 
 	return
 }
@@ -252,11 +240,9 @@ func (p *Processor) GetAccounts(
 	// don't need paging.
 	if !direct {
 
-		// Get next / previous page details.
-		hi := accounts[len(accounts)-1].ID
-		lo := accounts[0].ID
-		next = page.Next(lo, hi)
-		prev = page.Prev(lo, hi)
+		// Get next / prev page.
+		next = page.NextOffset()
+		prev = page.PrevOffset()
 	}
 
 	return
@@ -314,11 +300,9 @@ func (p *Processor) GetStatuses(
 	// don't need paging.
 	if !direct {
 
-		// Get next / previous page details.
-		hi := statuses[len(statuses)-1].ID
-		lo := statuses[0].ID
-		next = page.Next(lo, hi)
-		prev = page.Prev(lo, hi)
+		// Get next / prev page.
+		next = page.NextOffset()
+		prev = page.PrevOffset()
 	}
 
 	return
@@ -367,11 +351,9 @@ func (p *Processor) GetTags(
 		Hashtags: apiTags,
 	}
 
-	// Get next / previous page.
-	hi := tags[len(tags)-1].ID
-	lo := tags[0].ID
-	next = page.Next(lo, hi)
-	prev = page.Prev(lo, hi)
+	// Get next / prev page.
+	next = page.NextOffset()
+	prev = page.PrevOffset()
 
 	return
 }

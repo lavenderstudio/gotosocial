@@ -75,9 +75,10 @@ func loadPagedIDs(cache *cache.SliceCache[string], key string, page *paging.Page
 	return ids, nil
 }
 
-// selectPageOfIDs performs the given SELECT query, also applying paging ID parameters, acting upon
-// given ID column. NOTE: it expects that you are performing a SELECT that only returns the given ID column.
-func selectPageOfIDs(ctx context.Context, q *bun.SelectQuery, col bun.Ident, page *paging.Page) ([]string, error) {
+// selectPageByIDs performs the given SELECT query, also applying paging by ID parameters,
+// acting upon given ID column. this pages according to a minimum /  maximum boundary value.
+// NOTE: it expects that you are performing a SELECT that only returns the given ID column.
+func selectPageByIDs(ctx context.Context, q *bun.SelectQuery, col bun.Ident, page *paging.Page) ([]string, error) { //nolint
 
 	// Extract paging params.
 	minID := page.Min.Value
@@ -95,10 +96,8 @@ func selectPageOfIDs(ctx context.Context, q *bun.SelectQuery, col bun.Ident, pag
 		q = q.Where("? > ?", col, minID)
 	}
 
-	if limit > 0 {
-		// Apply the page limit.
-		q = q.Limit(int64(limit))
-	}
+	// Apply limit page param.
+	q = q.Limit(int64(limit))
 
 	if order.Ascending() {
 		// Page query ascending.
@@ -109,6 +108,43 @@ func selectPageOfIDs(ctx context.Context, q *bun.SelectQuery, col bun.Ident, pag
 		q = q.OrderExpr("? DESC",
 			col)
 	}
+
+	// Preallocate a slice of length.
+	ids := make([]string, 0, limit)
+
+	// Execute and scan the query into slice.
+	if err := q.Scan(ctx, &ids); err != nil {
+		return nil, gtserror.Newf("error selecting %s page: %w", col, err)
+	}
+
+	return ids, nil
+}
+
+// selectPageByOffset performs the given SELECT query, also applying paging by offset parameter.
+// NOTE: it expects that you are performing a SELECT that only returns the given ID column.
+func selectPageByOffset(ctx context.Context, q *bun.SelectQuery, col bun.Ident, page *paging.Page) ([]string, error) {
+
+	// Extract paging params.
+	minID := page.Min.Value
+	maxID := page.Max.Value
+	offset := page.Offset
+	limit := page.Limit
+
+	if maxID != "" {
+		// Return only LOWER than maxID.
+		q = q.Where("? < ?", col, maxID)
+	}
+
+	if minID != "" {
+		// Return only HIGHER than minID.
+		q = q.Where("? > ?", col, minID)
+	}
+
+	// Apply offset page param.
+	q = q.Offset(int64(offset))
+
+	// Apply limit page param.
+	q = q.Limit(int64(limit))
 
 	// Preallocate a slice of length.
 	ids := make([]string, 0, limit)

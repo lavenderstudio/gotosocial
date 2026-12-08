@@ -84,7 +84,6 @@ func createFtsIndices(
 
 		switch tokenizer {
 		case dbpkg.TokenizerTypeWord:
-
 			// Create a GIN index on this table using case insensitive simple dictionary tokenizing.
 			_, err := db.NewRaw("CREATE INDEX ? ON ? USING GIN (to_tsvector('simple', lower(?)))",
 				name, table, col).Exec(ctx)
@@ -93,7 +92,6 @@ func createFtsIndices(
 			}
 
 		case dbpkg.TokenizerTypeTrigram:
-
 			// Create a GIN index on this table using case insensitive trigrams tokenizing.
 			_, err := db.NewRaw("CREATE INDEX ? ON ? USING GIN (lower(?) gin_trgm_ops)",
 				name, table, col).Exec(ctx)

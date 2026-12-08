@@ -14,6 +14,8 @@ things noted down by the maintainers that could do with being done!
 - [performance] add multi-delete queries for mentions, statuses (+boosts), etc
 - [performance] replacing packaged pageable response with returned pageable response builder, so we can reuse incoming request query instead of allocating a new map
 - [chore] update AccountStatus{} to use *int64 for counts
+- [chore] replace most mutex map locks with SQL that checks on the blocking change, e.g. interaction request authorization / response URIs
+- [chore] update database functions to support passing an offset instead of ID pages
 
 ## miscellaneous
 - [chore] update our libraries list on the README
