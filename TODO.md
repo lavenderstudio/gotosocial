@@ -25,3 +25,4 @@ things noted down by the maintainers that could do with being done!
 - kim: [supported platforms] update ffmpreg to use ncruces/wasm2go (?)
 - kim: [performance] write alternative bundb serializing backend (?)
 - kim: [performance] fork bundb to support not always going through "database/sql" (?)
+- kim: [performance] ffmpeg can perform ffprobe data, see if we can merge metadata cleaning and probing

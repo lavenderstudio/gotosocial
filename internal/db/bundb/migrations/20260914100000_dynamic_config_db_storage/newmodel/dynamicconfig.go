@@ -93,10 +93,10 @@ type DynamicConfig struct {
 	ID int8 `bun:",pk,nullzero,notnull"`
 
 	// Default every night at 11pm.
-	InstanceSubscriptionsProcessCron *CronExpression `bun:",notnull,default:'0 23 * * *'"`
+	InstanceSubscriptionsProcessCron *CronExpression `bun:"type:varchar,notnull,default:'0 23 * * *'"`
 
 	// Default every night at midnight.
-	MediaCleanupCron *CronExpression `bun:",notnull,default:'@daily'"`
+	MediaCleanupCron *CronExpression `bun:"type:varchar,notnull,default:'@daily'"`
 
 	// Duration defining how long to
 	// locally cache media from remote
@@ -106,7 +106,7 @@ type DynamicConfig struct {
 	MediaRemoteCacheDuration longdur.Duration `bun:",notnull,default:8.64e+13"`
 
 	// Default every Sunday at 1am.
-	StatusesCleanupCron *CronExpression `bun:",notnull,default:'0 1 * * 0'"`
+	StatusesCleanupCron *CronExpression `bun:"type:varchar,notnull,default:'0 1 * * 0'"`
 
 	// Duration defining status
 	// age beyond which to clean
