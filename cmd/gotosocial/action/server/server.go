@@ -83,7 +83,9 @@ func Maintenance(ctx context.Context) error {
 
 	// Route maintenance handlers.
 	maintenance := web.NewMaintenance()
-	maintenance.Route(route)
+	if err := maintenance.Route(route); err != nil {
+		return fmt.Errorf("error routing maintenance router: %w", err)
+	}
 
 	// Start the maintenance router.
 	if err := route.Start(); err != nil {
@@ -202,7 +204,9 @@ func Start(ctx context.Context) error {
 
 	// Route web maintenance handlers.
 	maintenance := web.NewMaintenance()
-	maintenance.Route(route)
+	if err := maintenance.Route(route); err != nil {
+		return fmt.Errorf("error routing maintenance router: %w", err)
+	}
 
 	// Start the maintenance router to handle reqs
 	// while the instance is starting up / migrating.

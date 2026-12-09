@@ -149,7 +149,7 @@ func (fts Fts) Match1(q *bun.SelectQuery, query string) *bun.SelectQuery {
 		case TokenizerTypeTrigram:
 			if query = trim(query); query != "" {
 				q = q.Where("lower(?.?) % lower(?)", fts.Table, fts.Columns[0], query)
-				q = q.OrderExpr("similarity(lower(?.?), lower(?)) ASC", fts.Table, fts.Columns[0], query)
+				q = q.OrderExpr("similarity(lower(?.?), lower(?)) DESC", fts.Table, fts.Columns[0], query)
 			}
 		default:
 			panic("unreachable")
@@ -251,21 +251,24 @@ func (fts Fts) Match2(q *bun.SelectQuery, query1, query2, both string) *bun.Sele
 				q = q.Where("lower(?.?) % lower(?) OR lower(?.?) % lower(?)",
 					fts.Table, fts.Columns[0], both,
 					fts.Table, fts.Columns[1], both)
-				q = q.OrderExpr("?, ? ASC")
+				q = q.OrderExpr("(similarity(lower(?.?), lower(?)) + similarity(lower(?.?), lower(?))) DESC",
+					fts.Table, fts.Columns[0], both,
+					fts.Table, fts.Columns[1], both,
+				)
 			} else if query1, query2 = trim(query1), trim(query2); //
 			query1 != "" && query2 != "" {
 				q = q.Where("lower(?.?) % lower(?) AND lower(?.?) % lower(?)",
 					fts.Table, fts.Columns[0], query1,
 					fts.Table, fts.Columns[1], query2)
-				q = q.OrderExpr("(similarity(lower(?.?), lower(?)) + similarity(lower(?.?), lower(?))) ASC",
+				q = q.OrderExpr("(similarity(lower(?.?), lower(?)) + similarity(lower(?.?), lower(?))) DESC",
 					fts.Table, fts.Columns[0], query1,
 					fts.Table, fts.Columns[1], query2)
 			} else if query1 != "" {
 				q = q.Where("lower(?.?) % lower(?)", fts.Table, fts.Columns[0], query1)
-				q = q.OrderExpr("similarity(lower(?.?), lower(?)) ASC", fts.Table, fts.Columns[0], query1)
+				q = q.OrderExpr("similarity(lower(?.?), lower(?)) DESC", fts.Table, fts.Columns[0], query1)
 			} else if query2 != "" {
 				q = q.Where("lower(?.?) % lower(?)", fts.Table, fts.Columns[1], query2)
-				q = q.OrderExpr("similarity(lower(?.?), lower(?)) ASC", fts.Table, fts.Columns[1], query2)
+				q = q.OrderExpr("similarity(lower(?.?), lower(?)) DESC", fts.Table, fts.Columns[1], query2)
 			}
 		default:
 			panic("unreachable")
