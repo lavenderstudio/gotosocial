@@ -80,6 +80,11 @@ type AccountSearchParams struct {
 	// Accounte note
 	// FTS query string.
 	NoteQuery string
+
+	// Whether to include
+	// suspended accounts.
+	// Default = include.
+	Suspended OnlyBool
 }
 
 type StatusSearchParams struct {

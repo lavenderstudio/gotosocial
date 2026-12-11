@@ -49,6 +49,7 @@ type searchQuery struct {
 	UsernameQuery string
 	DomainQuery   string
 	NoteQuery     string
+	Suspended     db.OnlyBool
 
 	// status search params
 	AuthorID            string
@@ -167,6 +168,24 @@ func parseSearchQuery(
 					err = errNoOutput
 				case db.LocationAny:
 					searchQuery.Location = db.LocationLocal
+				}
+
+			// is suspended
+			case "suspended":
+				switch searchQuery.Suspended {
+				case db.OnlyFalse:
+					err = errNoOutput
+				default:
+					searchQuery.Suspended = db.OnlyTrue
+				}
+
+			// is not suspended
+			case "notsuspended":
+				switch searchQuery.Suspended {
+				case db.OnlyTrue:
+					err = errNoOutput
+				default:
+					searchQuery.Suspended = db.OnlyFalse
 				}
 
 			// is reply.

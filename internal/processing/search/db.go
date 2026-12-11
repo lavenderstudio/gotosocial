@@ -62,6 +62,7 @@ func (p *Processor) dbSearchForAccounts(
 			UsernameQuery:         query.UsernameQuery,
 			DomainQuery:           query.DomainQuery,
 			NoteQuery:             query.NoteQuery,
+			Suspended:             query.Suspended,
 		},
 		page,
 	)

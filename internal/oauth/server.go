@@ -125,10 +125,6 @@ func New(
 				oauth2.AuthorizationCode,
 				oauth2.ClientCredentials,
 			},
-			AllowedCodeChallengeMethods: []oauth2.CodeChallengeMethod{
-				oauth2.CodeChallengeS256,
-			},
-			DefaultCodeChallengeMethod: oauth2.CodeChallengeS256,
 		},
 		manager,
 	)

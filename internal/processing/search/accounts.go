@@ -91,6 +91,10 @@ func (p *Processor) Accounts(
 				},
 				UsernameQuery: username,
 				DomainQuery:   domain,
+
+				// Do not include suspended
+				// accounts for this endpoint.
+				Suspended: db.OnlyFalse,
 			},
 			page,
 		)

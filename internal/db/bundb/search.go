@@ -68,6 +68,15 @@ func (s *searchDB) SearchForAccounts(
 		q = q.Where("? IS NULL", bun.Ident("accounts.domain"))
 	}
 
+	// Apply suspended param.
+	switch params.Suspended {
+	case db.OnlyTrue:
+		q = q.Where("? IS NOT NULL", bun.Ident("accounts.suspended_at"))
+
+	case db.OnlyFalse:
+		q = q.Where("? IS NULL", bun.Ident("accounts.suspended_at"))
+	}
+
 	// Apply account username/domain FTS match.
 	q = db.AccountUsernameDomainFts.Match2(q,
 		params.UsernameQuery,
