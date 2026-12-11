@@ -101,8 +101,8 @@ func (suite *CleanerTestSuite) testEmojiUncacheRemote(ctx context.Context, emoji
 	t := suite.T()
 
 	// Get max remote cache days to keep.
-	dConf := suite.state.DB.DynamicConfig(ctx)
-	olderThan := dConf.GetMediaRemoteCacheOlderThanTime(time.Now())
+	dConf := suite.state.DB.GetDynamicConfig(ctx)
+	olderThan := dConf.MediaRemoteCacheDuration.SubTime(time.Now())
 
 	for _, emoji := range emojis {
 		// Check whether this emoji should be uncached.

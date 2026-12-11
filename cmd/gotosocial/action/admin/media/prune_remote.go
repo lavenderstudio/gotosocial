@@ -52,8 +52,8 @@ func PruneRemote(ctx context.Context) error {
 	}
 
 	// Get media remote cache duration as an "olderThan" time.
-	dConf := prune.state.DB.DynamicConfig(ctx)
-	olderThan := dConf.GetMediaRemoteCacheOlderThanTime(time.Now())
+	olderThan := prune.state.DB.GetMediaRemoteCacheDuration(ctx).
+		SubTime(time.Now())
 
 	// Perform the actual pruning with logging.
 	prune.cleaner.Media().LogPruneUnused(ctx)

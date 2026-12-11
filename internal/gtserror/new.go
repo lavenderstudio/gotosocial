@@ -33,6 +33,12 @@ func Newf(msgf string, args ...any) error {
 	return newfAt(3, msgf, args...)
 }
 
+// Wrap returns the existing error prepended with
+// caller function name if gtserror.Caller is enabled.
+func Wrap(err error) error {
+	return wrapAt(3, err)
+}
+
 // NewfAt returns a new error with message with given
 // calldepth+1. Provide calldepth 2 to prepend only the
 // name of the current containing function, 3 to prepend

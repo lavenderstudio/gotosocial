@@ -57,8 +57,7 @@ func (p *Processor) MediaPrune(
 	// If remoteCacheAge not provided,
 	// use configured cache duration.
 	if maxRemoteAge <= 0 {
-		dConf := p.state.DB.DynamicConfig(ctx)
-		maxRemoteAge = dConf.MediaRemoteCacheDuration
+		maxRemoteAge = p.state.DB.GetMediaRemoteCacheDuration(ctx)
 	}
 
 	// Start background task

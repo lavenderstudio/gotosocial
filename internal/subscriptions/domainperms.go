@@ -77,8 +77,7 @@ func (s *Subscriptions) ScheduleJobs(ctx context.Context) error {
 		log.Infof(ctx, "finished instance subscriptions processing after %s", time.Since(start))
 	}
 
-	dConf := s.state.DB.DynamicConfig(ctx)
-	expr := dConf.InstanceSubscriptionsProcessCron
+	expr := s.state.DB.GetInstanceSubscriptionsProcessCron(ctx)
 	log.Infof(ctx, "scheduling instance subscriptions processing: %s", expr.Expr)
 
 	// Cancel any existing scheduled task.

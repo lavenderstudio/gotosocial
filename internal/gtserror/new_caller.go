@@ -63,6 +63,14 @@ func newfAt(calldepth int, msgf string, args ...any) error {
 	}
 }
 
+// wrapAt is the same as Wrap() but allows specifying calldepth.
+func wrapAt(calldepth int, err error) error {
+	return &cerror{
+		c: getCaller(calldepth + 1),
+		e: err,
+	}
+}
+
 // getCaller fetches the calling function name, skipping 'depth'.
 func getCaller(depth int) string {
 	pcs := make([]uintptr, 1)

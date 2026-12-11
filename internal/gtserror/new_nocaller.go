@@ -36,3 +36,6 @@ func newAt(_ int, msg string) error {
 func newfAt(_ int, msgf string, args ...any) error {
 	return fmt.Errorf(msgf, args...)
 }
+
+// wrapAt is the same as Wrap() but allows specifying calldepth.
+func wrapAt(_ int, err error) error { return err }

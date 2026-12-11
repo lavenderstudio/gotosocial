@@ -23,7 +23,6 @@ import (
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect"
 
-	"code.superseriousbusiness.org/gotosocial/internal/db/postgres"
 	"code.superseriousbusiness.org/gotosocial/internal/db/sqlite"
 	"code.superseriousbusiness.org/gotosocial/internal/gtserror"
 )
@@ -38,7 +37,15 @@ func init() {
 			if _, err := db.ExecContext(ctx, "CREATE EXTENSION pg_trgm;"); err != nil {
 				return gtserror.Newf("gotosocial requires pg_trgm to be available: %w", err)
 			}
-			return postgres.CreateFtsIndices(ctx, db)
+
+			// We no longer create the postgres indices here,
+			// as we now need to drop and re-create them for
+			// existing snapshot users (as of 10/12/2026), so
+			// we might as well only create them once for new
+			// users in: 20261210122443_rebuild_postgres_fts_indices.go
+			//
+			// return postgres.CreateFtsIndices(ctx, db)
+			return nil
 		default:
 			panic("unreachable")
 		}

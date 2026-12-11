@@ -54,7 +54,8 @@ func DropFtsIndices(ctx context.Context, db *bun.DB) error {
 	}
 	for _, table := range dbpkg.AllFts() {
 		for _, col := range table.Columns {
-			name := ftsIndexName(table.Name, col)
+			name := ftsIndexName(table.Table, col)
+			log.Infof(ctx, "dropping fts index: %s", name)
 			if _, err := db.NewRaw("DROP INDEX IF EXISTS ?", name).Exec(ctx); err != nil {
 				return gtserror.Newf("error dropping index %s: %w", name, err)
 			}
@@ -92,8 +93,8 @@ func createFtsIndices(
 			}
 
 		case dbpkg.TokenizerTypeTrigram:
-			// Create a GIN index on this table using case insensitive trigrams tokenizing.
-			_, err := db.NewRaw("CREATE INDEX ? ON ? USING GIN (lower(?) gin_trgm_ops)",
+			// Create a GIST index on this table using case insensitive trigrams tokenizing.
+			_, err := db.NewRaw("CREATE INDEX ? ON ? USING GIST (lower(?) gist_trgm_ops)",
 				name, table, col).Exec(ctx)
 			if err != nil {
 				return gtserror.Newf("error creating index %s: %w", name, err)

@@ -68,7 +68,7 @@ type DBService struct {
 	// DynamicConfigDB has a function
 	// called DynamicConfig so we have
 	// to fudge the naming a bit here.
-	db.DynamicConfigDB
+	db.DynamicConfig
 	db.ScheduledStatus
 	db.Search
 	db.Session
@@ -270,7 +270,7 @@ func NewBunDBService(ctx context.Context, state *state.State) (db.DB, error) {
 			db:    db,
 			state: state,
 		},
-		DynamicConfigDB: &dynamicConfigDB{
+		DynamicConfig: &dynamicConfigDB{
 			db:    db,
 			state: state,
 		},

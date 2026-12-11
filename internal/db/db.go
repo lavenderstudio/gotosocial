@@ -48,7 +48,7 @@ type DB interface {
 	// DynamicConfigDB has a function
 	// called DynamicConfig so we have
 	// to fudge the naming a bit here.
-	DynamicConfigDB
+	DynamicConfig
 	ScheduledStatus
 	Search
 	Session

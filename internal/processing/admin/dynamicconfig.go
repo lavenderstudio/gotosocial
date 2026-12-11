@@ -25,16 +25,19 @@ import (
 )
 
 func (p *Processor) DynamicConfigGet(ctx context.Context) *apimodel.AdminDynamicConfig {
-	dConf := p.state.DB.DynamicConfig(ctx)
+	dConf := p.state.DB.GetDynamicConfig(ctx)
 	return p.converter.DynamicConfigToAPIDynamicConfig(dConf)
 }
 
 func (p *Processor) DynamicConfigUpdate(
 	ctx context.Context,
 	form *apimodel.AdminDynamicConfig,
-) (*apimodel.AdminDynamicConfig, gtserror.WithCode) {
+) (
+	*apimodel.AdminDynamicConfig,
+	gtserror.WithCode,
+) {
 	// Fetch config to update it.
-	dConf := p.state.DB.DynamicConfig(ctx)
+	dConf := p.state.DB.GetDynamicConfig(ctx)
 
 	// DB columns to update.
 	columns := make([]string, 0, 5)

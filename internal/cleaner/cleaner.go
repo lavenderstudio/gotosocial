@@ -114,12 +114,11 @@ func (c *Cleaner) removeFiles(ctx context.Context, files ...string) {
 	}
 }
 
-// ScheduleJobs schedules cleaning
-// jobs using configured parameters.
+// ScheduleJobs schedules cleaning jobs using configured parameters.
 func (c *Cleaner) ScheduleJobs(ctx context.Context) error {
-	// Schedule media cleanup.
-	dConf := c.state.DB.DynamicConfig(ctx)
-	expr := dConf.MediaCleanupCron
+
+	// Get scheduled media cleanup cron expr.
+	expr := c.state.DB.GetMediaCleanupCron(ctx)
 
 	// Cancel any existing job.
 	const mcTaskID = "@mediacleanup"
@@ -131,17 +130,20 @@ func (c *Cleaner) ScheduleJobs(ctx context.Context) error {
 		return gtserror.New("failed to schedule " + mcTaskID)
 	}
 
-	// Schedule statuses cleanup.
-	// Cancel any existing job.
+	// Get scheduled statuses cleanup params.
+	expr = c.state.DB.GetStatusesCleanupCron(ctx)
+	olderThanDur := c.state.DB.GetStatusesCleanupRemoteOlderThan(ctx)
+
+	// Cancel existing status cleanup.
 	const scTaskID = "@statuscleanup"
 	c.state.Workers.Scheduler.Cancel(scTaskID)
-	if _, dur := dConf.StatusesCleanupRemoteOlderThan.Duration(); dur <= 0 {
+	if olderThanDur == 0 {
+
 		log.Infof(ctx, "skipping statuses cleanup scheduling, as statuses-cleanup-remote-older-than <= 0")
 		return nil
 	}
 
-	// Schedule new job.
-	expr = dConf.StatusesCleanupCron
+	// Schedule new status cleanup job according to cron expr.
 	log.Infof(ctx, "scheduling statuses cleanup: %s", expr.Expr)
 	if !c.state.Workers.Scheduler.Add(scTaskID, c.cleanStatuses, expr) {
 		return gtserror.New("failed to schedule " + scTaskID)
@@ -151,17 +153,16 @@ func (c *Cleaner) ScheduleJobs(ctx context.Context) error {
 }
 
 func (c *Cleaner) cleanMedia(ctx context.Context, start time.Time) {
+	dur := c.state.DB.GetMediaRemoteCacheDuration(ctx)
 	log.Info(ctx, "starting")
-	dConf := c.state.DB.DynamicConfig(ctx)
-	c.Media().All(ctx, start, dConf.MediaRemoteCacheDuration)
-	c.Emoji().All(ctx, start, dConf.MediaRemoteCacheDuration)
+	c.Media().All(ctx, start, dur)
+	c.Emoji().All(ctx, start, dur)
 	log.Infof(ctx, "finished after %s", time.Since(start))
 }
 
 func (c *Cleaner) cleanStatuses(ctx context.Context, start time.Time) {
+	olderThan := c.state.DB.GetStatusesCleanupRemoteOlderThan(ctx)
 	log.Info(ctx, "starting")
-	dConf := c.state.DB.DynamicConfig(ctx)
-	maxRemoteAge := dConf.StatusesCleanupRemoteOlderThan
-	c.Status().All(ctx, start, 7*longdur.Day, maxRemoteAge)
+	c.Status().All(ctx, start, 7*longdur.Day, olderThan)
 	log.Infof(ctx, "finished after %s", time.Since(start))
 }

@@ -34,7 +34,7 @@ func (suite *DynamicConfigTestSuite) TestCreateGetUpdateDynamicConfig() {
 	// Make sure this doesn't panic.
 	var rtConf *gtsmodel.DynamicConfig
 	if !suite.NotPanics(func() {
-		rtConf = suite.state.DB.DynamicConfig(ctx)
+		rtConf = suite.state.DB.GetDynamicConfig(ctx)
 	}, "panicked!") {
 		return
 	}
@@ -71,7 +71,7 @@ func (suite *DynamicConfigTestSuite) TestCreateGetUpdateDynamicConfig() {
 
 	// Get it again to make sure it
 	// recaches with desired values.
-	rtConf = suite.state.DB.DynamicConfig(ctx)
+	rtConf = suite.state.DB.GetDynamicConfig(ctx)
 	suite.Equal("1 week", rtConf.StatusesCleanupRemoteOlderThan.String())
 }
 

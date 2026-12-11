@@ -44,12 +44,11 @@ func PruneLeafStubs(ctx context.Context) error {
 
 func PruneOldRemote(ctx context.Context) error {
 	return do(ctx, func(p *pruner) error {
-		dConf := p.state.DB.DynamicConfig(ctx)
-		_, dur := dConf.StatusesCleanupRemoteOlderThan.Duration()
+		dur := p.state.DB.GetStatusesCleanupRemoteOlderThan(ctx)
 		if dur == 0 {
 			return errors.New("StatusesCleanupRemoteOlderThan = 0, no statuses to cleanup")
 		}
-		olderThan := time.Now().Add(-dur)
+		olderThan := dur.SubTime(time.Now())
 		p.cleaner.Status().LogPruneOldRemote(ctx, olderThan, 0)
 		return nil
 	})

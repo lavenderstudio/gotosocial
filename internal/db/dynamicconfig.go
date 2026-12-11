@@ -21,13 +21,23 @@ import (
 	"context"
 
 	"code.superseriousbusiness.org/gotosocial/internal/gtsmodel"
+	"codeberg.org/gruf/go-longdur"
 )
 
-type DynamicConfigDB interface {
-	// DynamicConfig gets/creates and gets the
+type DynamicConfig interface {
+	// GetDynamicConfig gets/creates and gets the
 	// dynamic config for this instance, or panics.
-	DynamicConfig(ctx context.Context) *gtsmodel.DynamicConfig
+	GetDynamicConfig(ctx context.Context) *gtsmodel.DynamicConfig
 
 	// UpdateDynamicConfig updates the dynamic config for this instance, using the given columns.
 	UpdateDynamicConfig(ctx context.Context, dynamicConfig *gtsmodel.DynamicConfig, columns ...string) error
+
+	// Fast dynamic configuration accessor methods, these are
+	// preferred over GetDynamicConfig() unless you need multiple
+	// fields at once, as it skips allocating a DynamicConfig{} model.
+	GetInstanceSubscriptionsProcessCron(ctx context.Context) gtsmodel.CronExpression
+	GetMediaCleanupCron(ctx context.Context) gtsmodel.CronExpression
+	GetMediaRemoteCacheDuration(ctx context.Context) longdur.Duration
+	GetStatusesCleanupCron(ctx context.Context) gtsmodel.CronExpression
+	GetStatusesCleanupRemoteOlderThan(ctx context.Context) longdur.Duration
 }

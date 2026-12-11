@@ -54,9 +54,8 @@ func PruneAll(ctx context.Context) error {
 	// Current time.
 	now := time.Now()
 
-	// Get media maximum remote cache duration.
-	dConf := prune.state.DB.DynamicConfig(ctx)
-	dur := dConf.MediaRemoteCacheDuration
+	// Get configured media maximum remote cache duration.
+	dur := prune.state.DB.GetMediaRemoteCacheDuration(ctx)
 
 	// Perform the actual pruning with logging.
 	prune.cleaner.Media().AllAndFix(ctx, now, dur)

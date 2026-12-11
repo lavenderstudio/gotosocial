@@ -22,8 +22,10 @@ import (
 	"errors"
 
 	"code.superseriousbusiness.org/gotosocial/internal/db"
+	"code.superseriousbusiness.org/gotosocial/internal/gtserror"
 	"code.superseriousbusiness.org/gotosocial/internal/gtsmodel"
 	"code.superseriousbusiness.org/gotosocial/internal/state"
+	"codeberg.org/gruf/go-longdur"
 	"github.com/uptrace/bun"
 )
 
@@ -32,90 +34,152 @@ type dynamicConfigDB struct {
 	state *state.State
 }
 
-func (dc *dynamicConfigDB) DynamicConfig(ctx context.Context) *gtsmodel.DynamicConfig {
-	// Check if dConf stored in
-	// the cache. Load it if not.
-	dConf := dc.state.Caches.DB.DynamicConfig.Load()
-	if dConf != nil {
-		// All good!
-		return dConf
+func (dc *dynamicConfigDB) GetDynamicConfig(ctx context.Context) *gtsmodel.DynamicConfig {
+	// Check if dynamic configuration pointer already hydrated.
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Return a COPY of config at ptr.
+		conf2 := new(gtsmodel.DynamicConfig)
+		(*conf2) = (*conf)
+		return conf2
 	}
 
-	// Not hydrated.
-	//
-	// Try to load existing from db.
-	dConf = new(gtsmodel.DynamicConfig)
-	err := dc.db.
-		NewSelect().
-		Table("dynamic_config").
+	// Allocate new configuration model.
+	conf := new(gtsmodel.DynamicConfig)
+
+	// Try load existing
+	// config from database.
+	err := dc.db.NewSelect().
+		Model(conf).
 		Limit(1).
-		Scan(ctx, dConf)
+		Scan(ctx)
 
+	// If no config exists, attempt insert.
 	if errors.Is(err, db.ErrNoEntries) {
-		// No config entry yet,
-		// create one + return it.
-		return dc.newConfig(ctx)
+		conf.ID = 1
+
+		// Insert new config entry.
+		_, err = dc.db.NewInsert().
+			Model(conf).
+			Exec(ctx)
+
+		// We were beaten to punch by a racing
+		// goroutine, try to select ONE more time.
+		// Any further error type is irrecoverable.
+		if errors.Is(err, db.ErrAlreadyExists) {
+			err = dc.db.NewSelect().
+				Model(conf).
+				Limit(1).
+				Scan(ctx)
+		}
 	}
 
+	// Any error here
+	// is unrecoverable.
 	if err != nil {
-		// Something wrong with
-		// the db, this is fatal!
-		panic(err)
+		panic(gtserror.Wrap(err))
 	}
 
-	// No problem.
-	//
-	// Store loaded config in
-	// the cache and return it.
-	dc.state.Caches.DB.DynamicConfig.Store(dConf)
-	return dConf
+	// Store configuration in atomic cache ptr.
+	dc.state.Caches.DB.DynamicConfig.Store(conf)
+
+	// Return a COPY of config at ptr.
+	conf2 := new(gtsmodel.DynamicConfig)
+	(*conf2) = (*conf)
+	return conf2
 }
 
-func (dc *dynamicConfigDB) newConfig(ctx context.Context) *gtsmodel.DynamicConfig {
-	// Config doesn't exist yet,
-	// store new one with defaults.
-	dConf := new(gtsmodel.DynamicConfig)
-	dConf.ID = 1
-	_, err := dc.db.
-		NewInsert().
-		Model(dConf).
-		Exec(ctx)
-	if errors.Is(err, db.ErrAlreadyExists) {
-		// Someone beat us to creation of
-		// new config, return that instead.
-		return dc.DynamicConfig(ctx)
+func (dc *dynamicConfigDB) GetInstanceSubscriptionsProcessCron(ctx context.Context) gtsmodel.CronExpression {
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Fast inline-able path returning cached field.
+		return conf.InstanceSubscriptionsProcessCron
 	}
 
-	if err != nil {
-		// Something wrong with
-		// the db, this is fatal!
-		panic(err)
+	// Slower database load path.
+	conf := dc.GetDynamicConfig(ctx)
+	return conf.InstanceSubscriptionsProcessCron
+}
+
+func (dc *dynamicConfigDB) GetMediaCleanupCron(ctx context.Context) gtsmodel.CronExpression {
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Fast inline-able path
+		// returning cached field.
+		return conf.MediaCleanupCron
 	}
 
-	// No problem.
-	//
-	// Store created config in
-	// the cache and return it.
-	dc.state.Caches.DB.DynamicConfig.Store(dConf)
-	return dConf
+	// Slower database load path.
+	conf := dc.GetDynamicConfig(ctx)
+	return conf.MediaCleanupCron
+}
+
+func (dc *dynamicConfigDB) GetMediaRemoteCacheDuration(ctx context.Context) longdur.Duration {
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Fast inline-able path
+		// returning cached field.
+		return conf.MediaRemoteCacheDuration
+	}
+
+	// Slower database load path.
+	conf := dc.GetDynamicConfig(ctx)
+	return conf.MediaRemoteCacheDuration
+}
+
+func (dc *dynamicConfigDB) GetStatusesCleanupCron(ctx context.Context) gtsmodel.CronExpression {
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Fast inline-able path
+		// returning cached field.
+		return conf.StatusesCleanupCron
+	}
+
+	// Slower database load path.
+	conf := dc.GetDynamicConfig(ctx)
+	return conf.StatusesCleanupCron
+}
+
+func (dc *dynamicConfigDB) GetStatusesCleanupRemoteOlderThan(ctx context.Context) longdur.Duration {
+	if conf := dc.state.Caches.DB.DynamicConfig.Load(); conf != nil {
+
+		// Fast inline-able path returning cached field.
+		return conf.StatusesCleanupRemoteOlderThan
+	}
+
+	// Slower database load path.
+	conf := dc.GetDynamicConfig(ctx)
+	return conf.StatusesCleanupRemoteOlderThan
 }
 
 func (dc *dynamicConfigDB) UpdateDynamicConfig(
 	ctx context.Context,
-	rtConf *gtsmodel.DynamicConfig,
+	conf *gtsmodel.DynamicConfig,
 	columns ...string,
-) error {
+) (err error) {
+	defer func() {
+		if err != nil {
+
+			// Don't store conf on error,
+			// simply invalidate existing.
+			conf = nil
+		} else {
+
+			// Take our own copy of provided ptr.
+			conf2 := new(gtsmodel.DynamicConfig)
+			(*conf2) = (*conf)
+			conf = conf2
+		}
+
+		// On return ensure existing cache updated.
+		dc.state.Caches.DB.DynamicConfig.Store(conf)
+	}()
+
 	// Update config in the db.
-	if _, err := dc.db.
-		NewUpdate().
-		Model(rtConf).
+	_, err = dc.db.NewUpdate().
+		Model(conf).
 		Column(columns...).
 		WherePK().
-		Exec(ctx); err != nil {
-		return err
-	}
-
-	// Cache updated model.
-	dc.state.Caches.DB.DynamicConfig.Store(rtConf)
-	return nil
+		Exec(ctx)
+	return err
 }

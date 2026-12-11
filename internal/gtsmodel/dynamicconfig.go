@@ -21,12 +21,15 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
-	"time"
 
 	longdur "codeberg.org/gruf/go-longdur"
 	"github.com/hashicorp/cronexpr"
 	"github.com/uptrace/bun"
 )
+
+// compile-time interface conformity check.
+var _ sql.Scanner = (*CronExpression)(nil)
+var _ driver.Valuer = (*CronExpression)(nil)
 
 // CronExpression is a wrapper for cronexpr.Expression
 // to allow insertion into and selection from the db.
@@ -44,11 +47,9 @@ func (expr *CronExpression) Set(in string) (err error) {
 	return
 }
 
-func (expr *CronExpression) String() string {
+func (expr CronExpression) String() string {
 	return expr.Expr
 }
-
-var _ sql.Scanner = (*CronExpression)(nil)
 
 // Scan implements sql.Scanner.
 func (expr *CronExpression) Scan(src any) error {
@@ -65,11 +66,9 @@ func (expr *CronExpression) Scan(src any) error {
 	}
 }
 
-var _ driver.Valuer = (*CronExpression)(nil)
-
 // Value implements driver.Valuer.
-func (expr *CronExpression) Value() (driver.Value, error) {
-	if expr == nil || expr.Expr == "" {
+func (expr CronExpression) Value() (driver.Value, error) {
+	if expr.Expression == nil || expr.Expr == "" {
 		return nil, nil
 	}
 	return expr.Expr, nil
@@ -93,10 +92,10 @@ type DynamicConfig struct {
 	ID int8 `bun:",pk,nullzero,notnull"`
 
 	// Default every night at 11pm.
-	InstanceSubscriptionsProcessCron *CronExpression `bun:"type:varchar,notnull,default:'0 23 * * *'"`
+	InstanceSubscriptionsProcessCron CronExpression `bun:"type:varchar,notnull,default:'0 23 * * *'"`
 
 	// Default every night at midnight.
-	MediaCleanupCron *CronExpression `bun:"type:varchar,notnull,default:'@daily'"`
+	MediaCleanupCron CronExpression `bun:"type:varchar,notnull,default:'@daily'"`
 
 	// Duration defining how long to
 	// locally cache media from remote
@@ -106,21 +105,11 @@ type DynamicConfig struct {
 	MediaRemoteCacheDuration longdur.Duration `bun:",notnull,default:8.64e+13"`
 
 	// Default every Sunday at 1am.
-	StatusesCleanupCron *CronExpression `bun:"type:varchar,notnull,default:'0 1 * * 0'"`
+	StatusesCleanupCron CronExpression `bun:"type:varchar,notnull,default:'0 1 * * 0'"`
 
 	// Duration defining status
 	// age beyond which to clean
 	//
 	// Default 0 (disabled).
 	StatusesCleanupRemoteOlderThan longdur.Duration `bun:",notnull,default:0"`
-}
-
-func (rc *DynamicConfig) GetMediaRemoteCacheOlderThanTime(now time.Time) time.Time {
-	_, dur := rc.MediaRemoteCacheDuration.Duration()
-	return now.Add(-dur)
-}
-
-func (rc *DynamicConfig) GetStatusesCleanupRemoteOlderThanTime(now time.Time) time.Time {
-	_, dur := rc.StatusesCleanupRemoteOlderThan.Duration()
-	return now.Add(-dur)
 }
