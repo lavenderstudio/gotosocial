@@ -1,6 +1,12 @@
 [Unit]
 Description=GoToSocial Server
 
+# If db-type: "postgres" is set in config.yaml, you'll want to uncomment the next two lines
+# and confirm the service name / modify it so that it matches that of Postgres on your OS,
+# to ensure that Postgres starts first
+#Wants=postgresql@service
+#After=postgresql@1service
+
 [Service]
 
 # make sure this user and group exist and have read and write permissions in your GoToSocial folder.
@@ -57,7 +63,7 @@ CapabilityBoundingSet=~CAP_BLOCK_SUSPEND CAP_WAKE_ALARM
 CapabilityBoundingSet=~CAP_SYS_TTY_CONFIG
 CapabilityBoundingSet=~CAP_MAC_ADMIN CAP_MAC_OVERRIDE
 CapabilityBoundingSet=~CAP_NET_ADMIN CAP_NET_BROADCAST CAP_NET_RAW
-CapabilityBoundingSet=~CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_SYSLOG 
+CapabilityBoundingSet=~CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_SYSLOG
 # You might need this if you are running as non-root on a privileged port (below 1024)
 #AmbientCapabilities=CAP_NET_BIND_SERVICE
 
