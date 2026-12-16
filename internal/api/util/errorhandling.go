@@ -91,22 +91,23 @@ func ErrorHandler(
 
 	switch {
 	case accept != TextHTML:
+		// Just respond with a JSON error.
+		httputil.JSON(c, errWithCode.Code(), apimodel.Error{
+			Error: errWithCode.Safe(),
+		})
 
 	case gtserror.IsNotVisible(errWithCode):
 		// Use "item not visible" renderer w/ useful text.
 		t.RenderNotVisiblePage(c, errWithCode.Code())
-		return
 
 	case gtserror.Deleted(errWithCode):
 		// Use "item deleted" renderer w/ useful text.
 		t.RenderDeletedPage(c, errWithCode.Code())
-		return
-	}
 
-	// everything else we just respond with a JSON error.
-	httputil.JSON(c, errWithCode.Code(), apimodel.Error{
-		Error: errWithCode.Safe(),
-	})
+	default:
+		// Render default HTML error page.
+		t.RenderErrorPage(c, errWithCode.Code(), errWithCode.Safe())
+	}
 }
 
 // WebErrorHandler is like ErrorHandler, but will display HTML over JSON by default.
